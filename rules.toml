@@ -1,0 +1,92 @@
+# Genie Profiler — Analysis Rules & Thresholds
+#
+# All configurable checks, thresholds, and scoring weights live here.
+# Edit to tune sensitivity or disable checks entirely.
+
+# ─── Space-level checks ──────────────────────────────────────────────────────
+
+[space]
+max_tables_recommended = 5
+max_tables_hard = 30
+require_description = true
+require_sql_expressions = true
+require_example_sql = true
+require_sample_questions = true
+require_benchmarks = true
+
+# ─── Table-level checks ─────────────────────────────────────────────────────
+
+[table]
+max_columns = 50
+require_table_description = true
+min_table_description_length = 20
+require_column_descriptions = true
+# Percentage of columns missing descriptions to trigger HIGH vs MEDIUM
+missing_desc_high_threshold = 50  # >= 50% missing -> HIGH
+large_table_row_threshold = 10_000_000
+
+# ─── Column name anti-patterns ──────────────────────────────────────────────
+# Each entry is a regex pattern. Matching column names are flagged as ambiguous.
+
+[[column_name_antipatterns]]
+pattern = '^[a-z]{1,3}\d+$'
+description = "Short cryptic name (e.g., c1, x02)"
+
+[[column_name_antipatterns]]
+pattern = '^col\d+$'
+description = "Generic column name (e.g., col1, col2)"
+
+[[column_name_antipatterns]]
+pattern = '^f\d+$'
+description = "Field number pattern (e.g., f1, f23)"
+
+[[column_name_antipatterns]]
+pattern = '^tmp_'
+description = "Temporary column prefix"
+
+[[column_name_antipatterns]]
+pattern = '^_'
+description = "Leading underscore — likely internal"
+
+[[column_name_antipatterns]]
+pattern = '^(?:data|value|info|field|attr|param|var)$'
+description = "Overly generic name — meaningless to Genie"
+
+# ─── Similarity analysis ────────────────────────────────────────────────────
+
+[similarity]
+enabled = true
+embedding_endpoint = "databricks-gte-large-en"
+# Cosine similarity threshold — pairs above this are flagged
+description_threshold = 0.85
+# >= this is HIGH severity, below is MEDIUM
+high_severity_threshold = 0.93
+# Also flag shared column names across tables when both lack descriptions
+check_shared_column_names = true
+embedding_batch_size = 32
+
+# ─── Query pattern analysis ─────────────────────────────────────────────────
+
+[query_patterns]
+enabled = true
+# Number of queries to fetch from system.query.history
+history_limit = 50
+# Minimum times a pattern must appear to trigger a recommendation
+min_aggregation_frequency = 2
+min_group_by_frequency = 2
+min_join_frequency = 2
+min_filter_frequency = 2
+
+# ─── Scorecard severity weights ─────────────────────────────────────────────
+# Points deducted from a base score of 100
+
+[scoring.weights]
+critical = 20
+high = 10
+medium = 5
+low = 2
+error = 3
+
+[scoring]
+good_threshold = 80
+needs_work_threshold = 50
